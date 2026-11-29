@@ -1,0 +1,27 @@
+# Datos personales / nómina / legajos (NO subir a repositorios públicos)
+data/*.xlsx
+data/*.xls
+data/*.xlsm
+data/**/*.xlsx
+data/**/*.xls
+data/**/*.xlsm
+data/*.pdf
+data/**/*.pdf
+# Archivo fuente de datos locales y exportaciones
+*.csv
+*.sqlite
+*.db
+# Entornos y archivos temporales
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.streamlit/secrets.toml
+.env
+.env.*
+!/.env.example
+.DS_Store
+# Respaldos locales de código
+*.bak
+*.backup
