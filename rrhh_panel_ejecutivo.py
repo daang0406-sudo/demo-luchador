@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """Panel gerencial de ausentismo y libretas con simulación aislada."""
 from datetime import date
-import pandas as pd
 import streamlit as st
-from rrhh_feedback_cecilia import (
+from rrhh_graficos import (grafico_ranking_inasistencias, grafico_tendencia_ausentismo, grafico_vencimientos)
+from rrhh_metricas import (
     resumen_ausentismo_cuantitativo, ranking_inasistencias, evaluar_vencimientos_libreta
 )
-from rrhh_demo_cecilia import construir_demostracion_rrhh, serie_mensual_rrhh
+from rrhh_datos_demo import construir_demostracion_rrhh, serie_mensual_rrhh
 
 
 def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
@@ -62,8 +62,7 @@ def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
         if ranking.empty:
             st.info("Sin inasistencias con fechas en la sesión. Carga una incidencia o activa la demostración.")
         else:
-            st.bar_chart(ranking.sort_values("Días calendario").set_index("Nombre")[["Días calendario"]],
-                         horizontal=True, color="#2F6BFF")
+            st.plotly_chart(grafico_ranking_inasistencias(ranking), width="stretch", config={"displayModeBar": False})
             st.dataframe(ranking[["Nombre", "Sucursal", "Días calendario", "Horas de ausencia estimadas"]],
                          hide_index=True, width="stretch")
         st.caption("No incluye licencias médicas, ART ni otras licencias. Es descriptivo, no una calificación laboral.")
@@ -74,21 +73,15 @@ def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
         if serie.empty:
             st.info("Aún no hay incidencias diarias con las que calcular la tendencia.")
         else:
-            meses = pd.Index(range(1, 13), name="Mes")
-            evolucion = (serie.pivot_table(index="Mes", columns="Tipo", values="Días-persona",
-                                           aggfunc="sum", fill_value=0).reindex(meses, fill_value=0))
-            st.line_chart(evolucion, height=320)
+            st.plotly_chart(grafico_tendencia_ausentismo(serie), width="stretch", config={"displayModeBar": False})
         st.caption("Enfermedades, ART y otras licencias se muestran por separado; "
                    "no se presumen inasistencias injustificadas.")
 
     st.markdown("##### Semáforo de vencimientos documentales")
     col_barras, col_alertas = st.columns([1, 1.45])
     with col_barras:
-        estados = ["Vencida", "Vence en 30 días", "Vigente", "Sin fecha"]
-        conteos = [(documentos["Estado"] == e).sum() if not documentos.empty else 0 for e in estados]
         if not documentos.empty:
-            st.bar_chart(pd.DataFrame({"Estado": estados, "Documentos": conteos}).set_index("Estado"),
-                         color="#FF7A1A", height=240)
+            st.plotly_chart(grafico_vencimientos(documentos), width="stretch", config={"displayModeBar": False})
         else:
             st.info("No hay libretas cargadas. No se presume incumplimiento de requisitos documentales.")
     with col_alertas:

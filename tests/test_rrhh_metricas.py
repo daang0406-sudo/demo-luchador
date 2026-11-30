@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 import pandas as pd
-from rrhh_feedback_cecilia import (dias_laborables_declarados, resumen_ausentismo_cuantitativo,
+from rrhh_metricas import (dias_laborables_declarados, resumen_ausentismo_cuantitativo,
     ranking_inasistencias, candidatos_misma_razon_social, evaluar_vencimientos_libreta)
 
 PERSONAS=pd.DataFrame([

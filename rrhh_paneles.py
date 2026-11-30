@@ -13,9 +13,9 @@ from datetime import date, timedelta
 
 from rrhh_integracion import vincular_novedades
 from rrhh_operaciones import TIPOS_AUSENCIA, totales_ausencias, resumen_horas_extras
-from rrhh_feedback_cecilia import (resumen_ausentismo_cuantitativo, ranking_inasistencias,
+from rrhh_metricas import (resumen_ausentismo_cuantitativo, ranking_inasistencias,
                                    evaluar_vencimientos_libreta)
-from rrhh_demo_cecilia import construir_demostracion_rrhh, serie_mensual_rrhh
+from rrhh_datos_demo import construir_demostracion_rrhh, serie_mensual_rrhh
 
 AZUL = "#2F6BFF"
 NARANJA = "#FF7A1A"

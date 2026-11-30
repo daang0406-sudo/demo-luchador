@@ -31,12 +31,12 @@ from rrhh_paneles import (
     mostrar_horas_extras,
     mostrar_vencimientos_sanitarios,
 )
-from rrhh_monitor_cecilia import mostrar_monitor_gerencial
+from rrhh_panel_ejecutivo import mostrar_monitor_gerencial
 from rrhh_operaciones import (
     FRANJAS, incidencia_en_fecha, evaluar_dotacion_configurada,
     solapamientos_vacaciones, tendencia_vacaciones, matriz_anual_vacaciones,
 )
-from rrhh_feedback_cecilia import (
+from rrhh_metricas import (
     resumen_ausentismo_cuantitativo, evaluar_vencimientos_libreta,
     candidatos_misma_razon_social,
 )

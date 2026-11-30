@@ -4,8 +4,8 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from rrhh_demo_cecilia import construir_demostracion_rrhh, serie_mensual_rrhh
-from rrhh_feedback_cecilia import (
+from rrhh_datos_demo import construir_demostracion_rrhh, serie_mensual_rrhh
+from rrhh_metricas import (
     resumen_ausentismo_cuantitativo, ranking_inasistencias,
     evaluar_vencimientos_libreta,
 )
