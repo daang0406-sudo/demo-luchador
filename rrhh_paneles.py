@@ -13,6 +13,8 @@ from datetime import date, timedelta
 
 from rrhh_integracion import vincular_novedades
 from rrhh_operaciones import TIPOS_AUSENCIA, totales_ausencias, resumen_horas_extras
+from rrhh_feedback_cecilia import (resumen_ausentismo_cuantitativo, ranking_inasistencias,
+                                   evaluar_vencimientos_libreta)
 
 AZUL = "#2F6BFF"
 NARANJA = "#FF7A1A"
@@ -86,8 +88,9 @@ def mostrar_ausentismo(personal, fuentes, fecha_hoy=None, registrar_evento=None,
     fecha_hoy = fecha_hoy or date.today()
     st.session_state.setdefault("rrhh_ausencias", [])
     st.session_state.setdefault("rrhh_evidencias", {})
-    t_contador, t_registrar, t_tendencias, t_historial = st.tabs([
-        "Novedades del contador", "Registrar ausencia", "Indicadores y tendencias", "Historial por persona",
+    t_contador, t_registrar, t_tendencias, t_historial, t_ranking = st.tabs([
+        "Novedades del contador", "Registrar ausencia", "Indicadores y tendencias",
+        "Historial por persona", "Ranking y horas equivalentes",
     ])
 
     with t_contador:
@@ -189,6 +192,100 @@ def mostrar_ausentismo(personal, fuentes, fecha_hoy=None, registrar_evento=None,
                     if registrar_evento:
                         registrar_evento("Usuario demo", "RRHH", "ANULA_INCIDENCIA", seleccion["ID"], f"Incidencia #{seleccion['N']}")
                     st.rerun()
+
+
+    with t_ranking:
+        st.markdown("#### Ausentismo cuantitativo, inasistencias y equivalentes")
+        st.caption("Ranking descriptivo SOLO de 'Inasistencia'. Enfermedad, ART y otras licencias se muestran aparte y nunca se usan como justificación automática de una sanción. No equivale a ausentismo confirmado por fichadas.")
+        c1, c2 = st.columns(2)
+        sucursal_ranking = c1.selectbox("Sucursal para el análisis", ["Todas"] + sorted(personal["Local"].unique().tolist()), key="ran_local")
+        horas_semana = c2.number_input("Horas semanales de referencia para equivalencias (no legal)", min_value=1.0, max_value=80.0, value=48.0, step=1.0, key="ran_horas_sem")
+        locales_analisis = {sucursal_ranking} if sucursal_ranking != "Todas" else set(personal["Local"].unique())
+        tabla, resumen = resumen_ausentismo_cuantitativo(st.session_state.rrhh_ausencias, personal, anio, locales_analisis, horas_semana)
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Días-persona registrados", resumen["registros_persona_dia"])
+        k2.metric("Días de inasistencia", resumen["dias_inasistencia"])
+        k3.metric("Horas estimadas conocidas", f'{resumen["horas_conocidas"]:.1f} h')
+        k4.metric("Días sin horario verificable", resumen["dias_no_verificables"])
+        a1, a2 = st.columns(2)
+        a1.metric("Semanas-persona equivalentes", f'{resumen["semanas_persona"]:.2f}')
+        a2.metric("Empleados equivalentes anuales (ETC)", f'{resumen["equivalentes_anuales"]:.3f}')
+        st.caption(f'Equivalencia anual = horas estimadas / ({horas_semana:.0f} h/semana × 52 semanas). No representa una necesidad automática de contratación. Se computan horas solo cuando hay días laborables y horas diarias declarados; las fechas sin horario quedan pendientes.')
+        if tabla.empty:
+            st.info("Registra ausencias con fecha en esta sesión para ver el análisis. No se imputan fechas ficticias desde las novedades mensuales del contador.")
+        else:
+            st.markdown("##### Días y horas por tipo de incidencia")
+            resumen_tipo = tabla.groupby("Tipo", as_index=False)[["Días calendario", "Horas de ausencia estimadas", "Días sin horario verificable"]].sum()
+            st.dataframe(resumen_tipo, hide_index=True, width="stretch")
+            st.markdown("##### Top 10 por días de inasistencia registrada")
+            top = ranking_inasistencias(tabla, 10)
+            if top.empty:
+                st.info("No hay inasistencias registradas con fechas para elaborar el ranking.")
+            else:
+                st.bar_chart(top.set_index("Nombre")["Días calendario"], color="#2F6BFF")
+                st.dataframe(top, hide_index=True, width="stretch")
+            st.caption("No confundir inasistencias con licencias justificadas. Las cifras son de la demo, pueden estar incompletas y no sustentan medidas laborales por sí mismas.")
+
+
+def mostrar_vencimientos_sanitarios(personal, fecha_hoy=None, registrar_evento=None):
+    """Libretas/carnets declarados, fechas y aviso dentro de 30 días; solo sesión."""
+    st.markdown("## Libretas sanitarias y vencimientos")
+    st.caption("La exigencia y denominación del documento deben confirmarse según puesto, municipio y normativa vigente. No se presume que todos los trabajadores estén obligados.")
+    fecha_hoy = fecha_hoy or date.today()
+    st.session_state.setdefault("rrhh_libretas", [])
+    st.session_state.setdefault("rrhh_libretas_archivos", {})
+    tab_reg, tab_alert, tab_hist = st.tabs(["Registrar documento", "Vencimientos y alertas", "Historial documental"])
+    with tab_reg:
+        with st.form("libreta_form_v3"):
+            local = st.selectbox("Sucursal", sorted(personal["Local"].unique().tolist()), key="lib_local")
+            ids = personal.loc[personal["Local"] == local, "ID"].tolist()
+            uid = st.selectbox("Trabajador", ids, format_func=lambda x: f'{x} · {personal.loc[personal["ID"] == x, "Nombre"].iloc[0]}')
+            codigo = st.text_input("Código / número de libreta o carnet", max_chars=80)
+            organismo = st.text_input("Organismo emisor (opcional)", max_chars=100)
+            i1,i2 = st.columns(2)
+            desde = i1.date_input("Inicio de vigencia", value=fecha_hoy)
+            hasta = i2.date_input("Fecha de vencimiento", value=fecha_hoy + timedelta(days=365))
+            adj = st.file_uploader("Adjuntar copia (PDF/JPG/PNG, opcional; solo sesión)", type=["pdf", "jpg", "jpeg", "png"], key="lib_adjunto")
+            boton = st.form_submit_button("Registrar libreta / renovación", type="primary")
+        if boton:
+            if not codigo.strip():
+                st.error("Indica el código del documento.")
+            elif hasta < desde:
+                st.error("La fecha de vencimiento no puede ser anterior al inicio.")
+            elif adj is not None and adj.size > 6 * 1024 * 1024:
+                st.error("El archivo supera 6 MB.")
+            else:
+                emp = personal.loc[personal["ID"] == uid].iloc[0]
+                for registro in st.session_state.rrhh_libretas:
+                    if registro["ID"] == uid and registro.get("Registro activo", True):
+                        registro["Registro activo"] = False
+                n = 1 + max([r["N"] for r in st.session_state.rrhh_libretas] or [0])
+                st.session_state.rrhh_libretas.append({"N": n, "ID": uid, "Nombre": emp["Nombre"],
+                    "Sucursal": emp["Local"], "Razón social": emp["Razón social"], "Código": codigo.strip(),
+                    "Organismo": organismo.strip(), "Inicio vigencia": desde, "Vencimiento": hasta,
+                    "Respaldo": adj.name if adj is not None else "Pendiente", "Registro activo": True})
+                if adj is not None:
+                    st.session_state.rrhh_libretas_archivos[n] = {"nombre": adj.name, "contenido": adj.getvalue()}
+                if registrar_evento:
+                    registrar_evento("Usuario demo", "RRHH", "REGISTRA_LIBRETA", uid, f"Vencimiento: {hasta}")
+                st.success("Registro incorporado a la sesión. Se alertará 30 días antes del vencimiento.")
+    with tab_alert:
+        activos = [r for r in st.session_state.rrhh_libretas if r.get("Registro activo", True)]
+        tabla = evaluar_vencimientos_libreta(activos, fecha_hoy, anticipacion=30)
+        if tabla.empty:
+            st.info("Todavía no se han registrado libretas. No se infiere que falte un documento obligatorio.")
+        else:
+            a,b,c = st.columns(3)
+            a.metric("Vencidas", int((tabla["Estado"] == "Vencida").sum()))
+            b.metric("Vencen en ≤30 días", int((tabla["Estado"] == "Vence en 30 días").sum()))
+            c.metric("Vigentes", int((tabla["Estado"] == "Vigente").sum()))
+            st.dataframe(tabla.sort_values("Días restantes", na_position="last"), hide_index=True, width="stretch")
+            st.caption("Las alertas aparecen también en el Centro de Alertas; no se envían mensajes reales por WhatsApp.")
+    with tab_hist:
+        if st.session_state.rrhh_libretas:
+            st.dataframe(pd.DataFrame(st.session_state.rrhh_libretas), hide_index=True, width="stretch")
+        else:
+            st.info("Aún no hay historial documental.")
 
 
 def mostrar_horas_extras(personal, rol, anio=2026, fecha_hoy=None, registrar_evento=None):
