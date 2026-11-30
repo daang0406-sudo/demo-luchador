@@ -1,5 +1,8 @@
 """Pruebas unitarias de los gráficos ejecutivos; no requieren Streamlit."""
 import pandas as pd
+from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rrhh_graficos import (
     grafico_ranking_inasistencias,
     grafico_tendencia_ausentismo,
