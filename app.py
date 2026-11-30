@@ -29,10 +29,15 @@ from rrhh_paneles import (
     mostrar_liquidaciones,
     mostrar_escalas,
     mostrar_horas_extras,
+    mostrar_vencimientos_sanitarios,
 )
 from rrhh_operaciones import (
     FRANJAS, incidencia_en_fecha, evaluar_dotacion_configurada,
     solapamientos_vacaciones, tendencia_vacaciones, matriz_anual_vacaciones,
+)
+from rrhh_feedback_cecilia import (
+    resumen_ausentismo_cuantitativo, evaluar_vencimientos_libreta,
+    candidatos_misma_razon_social,
 )
 
 # ============================================================
@@ -1348,7 +1353,8 @@ def inicializar_session_state(personal, version_fuente):
                 "rrhh_audit_log": [], "rrhh_alertas_vistas": set(), "rrhh_docs_modificados": {},
                 "rrhh_domicilios_ratificados": set(), "rrhh_whatsapp_mensajes": [], "rrhh_ausencias": [],
                 "rrhh_evidencias": {}, "rrhh_horas_extras": [], "rrhh_dotacion_configurada": {},
-                "rrhh_uniformes": [], "rrhh_historia_laboral": []}
+                "rrhh_uniformes": [], "rrhh_historia_laboral": [], "rrhh_libretas": [],
+                "rrhh_libretas_archivos": {}, "rrhh_sanciones": [], "rrhh_sanciones_archivos": {}}
     for clave, valor in defaults.items():
         if clave not in st.session_state:
             st.session_state[clave] = valor
@@ -1447,6 +1453,7 @@ with st.sidebar:
             "🗂️ Legajos Digitales",
             "🔗 Conciliación con Contador",
             "🩺 Ausentismo y Novedades",
+            "🪪 Vencimientos Sanitarios",
             "⏱️ Horas Extras",
             "📑 Liquidaciones del Contador",
             "📚 Escalas Salariales",
@@ -1545,7 +1552,15 @@ if pagina == "📊 Resumen Ejecutivo (KPIs)":
     a.metric("Incidencias con fechas", len(incidencias_activas))
     b.metric("Horas extras por aprobar", sum(r["Estado"] == "Pendiente" and r["ID"] in set(base["ID"]) for r in st.session_state.rrhh_horas_extras))
     c.metric("Mínimos de dotación definidos", len(st.session_state.rrhh_dotacion_configurada))
-    st.caption("Los indicadores de ausentismo y horas extras proceden de cargas de la sesión y no constituyen datos de asistencia confirmada del POS.")
+    tabla_aus, res_aus = resumen_ausentismo_cuantitativo(st.session_state.rrhh_ausencias, base, anio_filtro,
+                                                           set(base["Local"].unique()))
+    vencimientos_demo = evaluar_vencimientos_libreta(
+        [r for r in st.session_state.rrhh_libretas if r.get("Registro activo", True) and r["ID"] in set(base["ID"])], HOY_AR)
+    n1,n2,n3 = st.columns(3)
+    n1.metric("Días de inasistencia registrada", res_aus["dias_inasistencia"])
+    n2.metric("Horas conocidas de ausencia (estimadas)", f'{res_aus["horas_conocidas"]:.1f} h')
+    n3.metric("Libretas vencidas o por vencer", int(vencimientos_demo["Estado"].isin(["Vencida", "Vence en 30 días"]).sum()) if not vencimientos_demo.empty else 0)
+    st.caption("Los indicadores de ausentismo y horas extras proceden de cargas de la sesión y no constituyen datos de asistencia confirmada del POS. Sin jornadas declaradas, las horas quedan pendientes de estimación.")
     st.divider()
 
     st.markdown("### Calidad de los datos del personal")
@@ -1608,6 +1623,10 @@ elif pagina == "🔗 Conciliación con Contador":
 elif pagina == "🩺 Ausentismo y Novedades":
     cabecera("Ausentismo, Licencias y Novedades", "Resumen mensual registrado por el contador; no se generan fechas ausentes.", "Gestión de Ausentismo")
     mostrar_ausentismo(base, fuentes_contador, fecha_hoy=HOY_AR, registrar_evento=registrar_auditoria, anio=anio_filtro)
+
+elif pagina == "🪪 Vencimientos Sanitarios":
+    cabecera("Documentación sanitaria y alertas de vencimiento", "Registro por empleado, vigencia y avisos con 30 días de anticipación.", "Control documental")
+    mostrar_vencimientos_sanitarios(base, fecha_hoy=HOY_AR, registrar_evento=registrar_auditoria)
 
 elif pagina == "⏱️ Horas Extras":
     cabecera("Solicitud y Aprobación de Horas Extras", "Horas solicitadas, autorización, costo conocido y equivalencias de carga de trabajo.", "Control operativo · Horas extras")
@@ -1711,6 +1730,13 @@ elif pagina == "🗂️ Legajos Digitales":
             registrar_auditoria(rol_activo,rol_activo,"CARGA_DOCUMENTO",seleccion_id,tipo_doc)
             st.rerun()
 
+        st.markdown("#### Libretas sanitarias registradas")
+        docs_lib = [r for r in st.session_state.rrhh_libretas if r["ID"] == seleccion_id]
+        if docs_lib:
+            st.dataframe(pd.DataFrame(docs_lib), hide_index=True, width="stretch")
+        else:
+            st.caption("Sin documentos sanitarios cargados en la sesión. Gestionarlos en 'Vencimientos Sanitarios'.")
+
         st.markdown("#### Constancia de entrega de uniformes / EPP")
         with st.form(f"form_uniforme_{seleccion_id}"):
             c1, c2, c3 = st.columns(3)
@@ -1752,6 +1778,35 @@ elif pagina == "🗂️ Legajos Digitales":
         otros_emp = [r for r in st.session_state.rrhh_historia_laboral if r["ID"] == seleccion_id]
         if otros_emp:
             st.dataframe(pd.DataFrame(otros_emp), hide_index=True, width="stretch")
+        st.markdown("#### Sanciones disciplinarias (registro administrativo)")
+        st.caption("El registro no determina causas de despido ni valida la legalidad de la sanción. Requiere revisión laboral y acceso restringido en producción.")
+        with st.form(f"sancion_{seleccion_id}"):
+            x1, x2 = st.columns(2)
+            tipo_sancion = x1.selectbox("Tipo de actuación", ["Apercibimiento", "Advertencia formal", "Suspensión", "Otra medida"])
+            fecha_sancion = x2.date_input("Fecha de actuación", value=HOY_AR)
+            motivo_sancion = st.text_area("Resumen administrativo breve (sin diagnósticos)", max_chars=500)
+            estado_respaldo = st.selectbox("Estado del respaldo", ["Pendiente de firma/documento", "Documento firmado aportado"])
+            archivo_sancion = st.file_uploader("Constancia o acta (PDF/JPG/PNG; opcional si está pendiente)", type=["pdf", "jpg", "jpeg", "png"], key=f"doc_sanc_{seleccion_id}")
+            boton_sancion = st.form_submit_button("Registrar actuación disciplinaria", type="primary")
+        if boton_sancion:
+            if not motivo_sancion.strip():
+                st.error("Completa un resumen administrativo de la actuación.")
+            elif estado_respaldo == "Documento firmado aportado" and archivo_sancion is None:
+                st.error("Para declarar un documento firmado debes adjuntarlo.")
+            elif archivo_sancion is not None and archivo_sancion.size > 6 * 1024 * 1024:
+                st.error("El adjunto supera 6 MB.")
+            else:
+                nuevo_n = 1 + max([r["N"] for r in st.session_state.rrhh_sanciones] or [0])
+                st.session_state.rrhh_sanciones.append({"N": nuevo_n, "ID": seleccion_id, "Nombre": emp["Nombre"],
+                    "Fecha": fecha_sancion, "Tipo": tipo_sancion, "Resumen": motivo_sancion.strip(),
+                    "Estado documental": estado_respaldo, "Archivo": archivo_sancion.name if archivo_sancion else "—"})
+                if archivo_sancion is not None:
+                    st.session_state.rrhh_sanciones_archivos[nuevo_n] = {"nombre": archivo_sancion.name, "contenido": archivo_sancion.getvalue()}
+                registrar_auditoria(rol_activo, rol_activo, "REGISTRA_ACTUACION_DISCIPLINARIA", seleccion_id, tipo_sancion)
+                st.success("Actuación agregada al historial de esta sesión.")
+        sanciones_emp = [r for r in st.session_state.rrhh_sanciones if r["ID"] == seleccion_id]
+        if sanciones_emp:
+            st.dataframe(pd.DataFrame(sanciones_emp), hide_index=True, width="stretch")
         st.caption("Los legajos históricos y litigios requieren permisos reales y almacenamiento seguro. Las novedades del contador no se asignan a días específicos sin evidencia.")
 
 
@@ -1820,10 +1875,10 @@ elif pagina == "📅 Calendario & Turnos":
         with st.expander("Consultar posibles reemplazos por área"):
             emp_reemplazado = st.selectbox("Trabajador a cubrir", sub_personal["ID"].tolist(), format_func=lambda x: f"{x} - {sub_personal.loc[sub_personal['ID']==x,'Nombre'].iloc[0]}")
             ausente = sub_personal.loc[sub_personal["ID"] == emp_reemplazado].iloc[0]
-            candidatos = personal.loc[(personal["ID"] != emp_reemplazado) & (personal["Unidad de Negocio"] == ausente["Unidad de Negocio"])].copy()
+            candidatos = candidatos_misma_razon_social(personal, emp_reemplazado)
             candidatos["Turno programado"] = candidatos["ID"].map(lambda x: turno_efectivo(x, dia_inspeccion))
             st.dataframe(candidatos[["Nombre", "Local", "Rol", "Turno programado"]], hide_index=True, width="stretch")
-            st.caption("No significa disponibilidad real: validar jornada, descanso y cobertura de la sucursal de origen antes de reasignar.")
+            st.caption(f'Solo candidatos de la misma razón social ({ausente["Razón social"]}) y área. No significa disponibilidad real: validar jornada, descanso y cobertura de origen antes de reasignar.')
 
     else:
         cal = calendar.Calendar(firstweekday=0)
@@ -1992,7 +2047,7 @@ elif pagina == "🏖️ Vacaciones & Régimen LCT":
 
         st.markdown("### Simulación de cobertura durante la licencia")
         st.caption("Disponibilidad orientativa según jornadas registradas y turnos simulados; no representa asistencia confirmada ni autorización de traslado.")
-        pares = personal.loc[(personal["ID"] != emp_vac_id) & (personal["Unidad de Negocio"] == emp_sel["Unidad de Negocio"])]
+        pares = candidatos_misma_razon_social(personal, emp_vac_id)
         filas = []
         for offset in range(int(dias_pedidos)):
             dia = inicio_vac + timedelta(days=offset)
@@ -2284,6 +2339,17 @@ elif pagina == "🔔 Centro de Alertas & WhatsApp":
                 "Descripción": f"Solicitud de anticipo por {ars(a['Monto'])} pendiente de aprobación.",
                 "Accion": "Autorizar Anticipo",
             })
+
+    for doc in st.session_state.rrhh_libretas:
+        if doc.get("Registro activo", True) and doc["ID"] in set(base["ID"]) and isinstance(doc.get("Vencimiento"), date):
+            faltan = (doc["Vencimiento"] - HOY_AR).days
+            if faltan <= 30:
+                alertas.append({
+                    "Clave": f'LIB-{doc["N"]}', "Tipo": "Libreta sanitaria vencida" if faltan < 0 else "Libreta sanitaria próxima a vencer",
+                    "Prioridad": "Alta" if faltan < 0 else "Media", "Referencia": f'{doc["ID"]} - {doc["Nombre"]}',
+                    "Descripción": f'Documento {doc["Código"]}: vencimiento {doc["Vencimiento"]:%d/%m/%Y} ({faltan} días restantes).',
+                    "Accion": "Revisar o renovar documento",
+                })
 
     for h in st.session_state.rrhh_horas_extras:
         if h["Estado"] == "Pendiente" and h["ID"] in set(base["ID"]):
