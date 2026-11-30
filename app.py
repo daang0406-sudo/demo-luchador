@@ -31,6 +31,7 @@ from rrhh_paneles import (
     mostrar_horas_extras,
     mostrar_vencimientos_sanitarios,
 )
+from rrhh_monitor_cecilia import mostrar_monitor_gerencial
 from rrhh_operaciones import (
     FRANJAS, incidencia_en_fecha, evaluar_dotacion_configurada,
     solapamientos_vacaciones, tendencia_vacaciones, matriz_anual_vacaciones,
@@ -1552,15 +1553,7 @@ if pagina == "📊 Resumen Ejecutivo (KPIs)":
     a.metric("Incidencias con fechas", len(incidencias_activas))
     b.metric("Horas extras por aprobar", sum(r["Estado"] == "Pendiente" and r["ID"] in set(base["ID"]) for r in st.session_state.rrhh_horas_extras))
     c.metric("Mínimos de dotación definidos", len(st.session_state.rrhh_dotacion_configurada))
-    tabla_aus, res_aus = resumen_ausentismo_cuantitativo(st.session_state.rrhh_ausencias, base, anio_filtro,
-                                                           set(base["Local"].unique()))
-    vencimientos_demo = evaluar_vencimientos_libreta(
-        [r for r in st.session_state.rrhh_libretas if r.get("Registro activo", True) and r["ID"] in set(base["ID"])], HOY_AR)
-    n1,n2,n3 = st.columns(3)
-    n1.metric("Días de inasistencia registrada", res_aus["dias_inasistencia"])
-    n2.metric("Horas conocidas de ausencia (estimadas)", f'{res_aus["horas_conocidas"]:.1f} h')
-    n3.metric("Libretas vencidas o por vencer", int(vencimientos_demo["Estado"].isin(["Vencida", "Vence en 30 días"]).sum()) if not vencimientos_demo.empty else 0)
-    st.caption("Los indicadores de ausentismo y horas extras proceden de cargas de la sesión y no constituyen datos de asistencia confirmada del POS. Sin jornadas declaradas, las horas quedan pendientes de estimación.")
+    mostrar_monitor_gerencial(base, anio_filtro, HOY_AR)
     st.divider()
 
     st.markdown("### Calidad de los datos del personal")
