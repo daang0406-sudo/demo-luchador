@@ -15,6 +15,7 @@ from rrhh_integracion import vincular_novedades
 from rrhh_operaciones import TIPOS_AUSENCIA, totales_ausencias, resumen_horas_extras
 from rrhh_feedback_cecilia import (resumen_ausentismo_cuantitativo, ranking_inasistencias,
                                    evaluar_vencimientos_libreta)
+from rrhh_demo_cecilia import construir_demostracion_rrhh, serie_mensual_rrhh
 
 AZUL = "#2F6BFF"
 NARANJA = "#FF7A1A"
@@ -197,11 +198,18 @@ def mostrar_ausentismo(personal, fuentes, fecha_hoy=None, registrar_evento=None,
     with t_ranking:
         st.markdown("#### Ausentismo cuantitativo, inasistencias y equivalentes")
         st.caption("Ranking descriptivo SOLO de 'Inasistencia'. Enfermedad, ART y otras licencias se muestran aparte y nunca se usan como justificación automática de una sanción. No equivale a ausentismo confirmado por fichadas.")
+        simular = st.session_state.get("rrhh_demo_analitica", False)
+        if simular:
+            personal_analisis, incidencias_analisis, _ = construir_demostracion_rrhh(
+                anio, fecha_hoy, personal["Local"].unique().tolist())
+            st.info("MODO DEMOSTRACIÓN: empleados y ausencias 100 % ficticios. Actívalo o desactívalo en Resumen Ejecutivo.")
+        else:
+            personal_analisis, incidencias_analisis = personal, st.session_state.rrhh_ausencias
         c1, c2 = st.columns(2)
-        sucursal_ranking = c1.selectbox("Sucursal para el análisis", ["Todas"] + sorted(personal["Local"].unique().tolist()), key="ran_local")
+        sucursal_ranking = c1.selectbox("Sucursal para el análisis", ["Todas"] + sorted(personal_analisis["Local"].unique().tolist()), key="ran_local")
         horas_semana = c2.number_input("Horas semanales de referencia para equivalencias (no legal)", min_value=1.0, max_value=80.0, value=48.0, step=1.0, key="ran_horas_sem")
-        locales_analisis = {sucursal_ranking} if sucursal_ranking != "Todas" else set(personal["Local"].unique())
-        tabla, resumen = resumen_ausentismo_cuantitativo(st.session_state.rrhh_ausencias, personal, anio, locales_analisis, horas_semana)
+        locales_analisis = {sucursal_ranking} if sucursal_ranking != "Todas" else set(personal_analisis["Local"].unique())
+        tabla, resumen = resumen_ausentismo_cuantitativo(incidencias_analisis, personal_analisis, anio, locales_analisis, horas_semana)
         k1, k2, k3, k4 = st.columns(4)
         k1.metric("Días-persona registrados", resumen["registros_persona_dia"])
         k2.metric("Días de inasistencia", resumen["dias_inasistencia"])
@@ -270,7 +278,12 @@ def mostrar_vencimientos_sanitarios(personal, fecha_hoy=None, registrar_evento=N
                     registrar_evento("Usuario demo", "RRHH", "REGISTRA_LIBRETA", uid, f"Vencimiento: {hasta}")
                 st.success("Registro incorporado a la sesión. Se alertará 30 días antes del vencimiento.")
     with tab_alert:
-        activos = [r for r in st.session_state.rrhh_libretas if r.get("Registro activo", True)]
+        if st.session_state.get("rrhh_demo_analitica", False):
+            _, _, activos = construir_demostracion_rrhh(
+                fecha_hoy.year, fecha_hoy, personal["Local"].unique().tolist())
+            st.info("MODO DEMOSTRACIÓN: libretas y fechas ficticias. Los registros reales no se modifican.")
+        else:
+            activos = [r for r in st.session_state.rrhh_libretas if r.get("Registro activo", True)]
         tabla = evaluar_vencimientos_libreta(activos, fecha_hoy, anticipacion=30)
         if tabla.empty:
             st.info("Todavía no se han registrado libretas. No se infiere que falte un documento obligatorio.")
