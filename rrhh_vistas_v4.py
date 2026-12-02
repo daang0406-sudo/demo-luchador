@@ -92,11 +92,14 @@ def mostrar_listados_v4(listados: pd.DataFrame, conciliacion: pd.DataFrame, adve
         if plantilla_demo.empty:
             st.warning("No hay registros sin baja informada que permitan construir escenarios.")
             return
-        st.warning("🧪 ESCENARIOS FICTICIOS: se usa la distribución real de puestos y razones sociales "
-                   "sin nombres ni CUIL. Todas las faltas, turnos, vacaciones, horas extras y libretas "
+        st.warning("🧪 ESCENARIOS HIPOTÉTICOS: se usa la distribución real de puestos y razones sociales "
+                   "y, si se autoriza, nombres de los Excel locales. Todas las faltas, turnos, vacaciones, horas extras y libretas "
                    "de esta pestaña son simulaciones, no sucesos laborales reales.")
+        if st.session_state.get("rrhh_demo_nombres_reales", False):
+            st.error("NOMBRES REALES + VALORES HIPOTÉTICOS: no atribuir las faltas simuladas a trabajadores.")
         p, incidencias, documentos, vacaciones, extras = generar_demo_v4(
-            plantilla_demo, anio, hoy)
+            plantilla_demo, anio, hoy,
+            mostrar_nombres_reales=st.session_state.get("rrhh_demo_nombres_reales", False))
         tab_aus, tab_turnos, tab_vac, tab_doc = st.tabs([
             "Ausentismo", "Dotación y turnos", "Vacaciones y horas extras", "Vencimientos",
         ])
