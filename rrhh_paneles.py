@@ -203,8 +203,8 @@ def mostrar_ausentismo(personal, fuentes, fecha_hoy=None, registrar_evento=None,
             personal_analisis, incidencias_analisis, _ = construir_demostracion_rrhh(
                 anio, fecha_hoy, personal["Local"].unique().tolist(),
                 plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"),
-                mostrar_nombres_reales=st.session_state.get("rrhh_demo_nombres_reales", False))
-            st.info("MODO DEMOSTRACIÓN: todas las ausencias son hipotéticas. Si activaste nombres reales en la barra lateral, esos nombres vienen de los Excel, NO las faltas.")
+                mostrar_nombres_reales=st.session_state.get("rrhh_demo_identidades_v4", True))
+            st.warning("⚠️ DATOS HIPOTÉTICOS: los nombres pueden proceder de los listados Excel originales, pero las faltas, enfermedades y horas se generan solo para la demostración. No son registros reales.")
         else:
             personal_analisis, incidencias_analisis = personal, st.session_state.rrhh_ausencias
         c1, c2 = st.columns(2)
@@ -284,7 +284,7 @@ def mostrar_vencimientos_sanitarios(personal, fecha_hoy=None, registrar_evento=N
             _, _, activos = construir_demostracion_rrhh(
                 fecha_hoy.year, fecha_hoy, personal["Local"].unique().tolist(),
                 plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"),
-                mostrar_nombres_reales=st.session_state.get("rrhh_demo_nombres_reales", False))
+                mostrar_nombres_reales=st.session_state.get("rrhh_demo_identidades_v4", True))
             st.info("MODO DEMOSTRACIÓN: libretas y fechas ficticias. Los registros reales no se modifican.")
         else:
             activos = [r for r in st.session_state.rrhh_libretas if r.get("Registro activo", True)]
