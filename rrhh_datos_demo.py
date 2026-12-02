@@ -12,8 +12,14 @@ from datetime import date, timedelta
 import pandas as pd
 
 
-def construir_demostracion_rrhh(anio: int, hoy: date, sucursales: list[str] | None = None):
-    """Devuelve tres colecciones ficticias: personal, ausencias, libretas."""
+def construir_demostracion_rrhh(anio: int, hoy: date, sucursales: list[str] | None = None,
+                                plantilla_v4: pd.DataFrame | None = None):
+    """Devuelve simulaciones 100% ficticias; usa la estructura de puestos V4 si existe."""
+    if plantilla_v4 is not None and not plantilla_v4.empty:
+        from rrhh_simulacion_v4 import generar_demo_v4
+        personas, incidencias_v4, documentos_v4, _, _ = generar_demo_v4(
+            plantilla_v4, anio, hoy)
+        return personas, incidencias_v4, documentos_v4
     locales = sorted(set(sucursales or [])) or ["Sucursal de ejemplo"]
     recuentos = [12, 10, 9, 7, 6, 5, 4, 3, 2, 1, 0, 0]
     personal = []
