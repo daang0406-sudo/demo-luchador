@@ -116,3 +116,24 @@ editar el programa ni hacer un segundo `git pull`.
 Los archivos con nombres y CUIL permanecen exclusivamente en la PC.
 No publiques grabaciones o enlaces públicos que relacionen trabajadores
 con inasistencias hipotéticas sin una explicación explícita y visible.
+
+
+## Razones sociales por nombre del archivo (actualización)
+
+La razón social la determina **el nombre del archivo Excel**, no la sucursal:
+
+| Archivo local | Empresa asignada en el código | Color Top 10 |
+| --- | --- | --- |
+| `MISION Listado de empleados.xlsx` | **Misión** | Azul eléctrico |
+| `IL COMENDATORI Listado de empleados.xlsx` | **Il Comendatori** | Naranja |
+
+La asignación se conserva en `Razón social V4`, `Razón social` de la plantilla de simulación,
+en los eventos hipotéticos y en el resumen del dashboard. El **Top 10** agrupa y colorea por
+empresa (no por sucursal), muestra la razón social en la tabla y permite filtrar por empresa.
+El módulo `Ausentismo y Novedades → Ranking` también incluye filtro por razón social.
+
+El archivo de Misión y el de Il Comendatori pueden contener bajas históricas: el resumen de
+fuentes incluye todas las filas recibidas, pero **las simulaciones de dotación de referencia
+excluyen las bajas con fecha anterior a la fecha consultada**. No afirmar que un legajo sin
+baja informada equivale a un trabajador activo confirmado. Todos los eventos simulados
+siguen siendo **hipotéticos** aunque se use el nombre original de una persona.
