@@ -9,6 +9,8 @@ TEXTO="#F5F7FF"
 SUAVE="#B9C5D9"
 MALLA="rgba(255,255,255,.10)"
 COLORES_SUC={"Colectora":"#FF7A1A","Ruta 26":"#FFC080","Entrada":"#2F6BFF","Savio":"#85B0FF"}
+COLORES_EMPRESA={"MISIÓN":"#2F6BFF","IL COMENDATORI":"#FF7A1A"}
+ETIQUETAS_EMPRESA={"Misión":"MISIÓN","Il Comendatori":"IL COMENDATORI"}
 COLORES_TIPO={"Inasistencia":"#FF7A1A","Enfermedad / Certificado":"#8FCBFF","ART / Accidente laboral":"#2F6BFF","Otra licencia":"#C3A7FF"}
 COLORES_DOC={"Vencida":"#F87171","Vence en 30 días":"#FF7A1A","Vigente":"#2F6BFF","Sin fecha":"#8592A6"}
 MESES=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic"]
@@ -29,20 +31,51 @@ def _estilo(fig, alto=380, izquierda=30, abajo=100):
     return fig
 
 
+def vincular_empresa_ranking(ranking, personal):
+    """Agrega al Top 10 la razón social del listado, sin mezclar sucursal y empresa."""
+    if ranking.empty or "Razón social" in ranking.columns:
+        return ranking.copy()
+    if personal.empty or not {"ID", "Razón social"}.issubset(personal.columns):
+        return ranking.copy()
+    claves = personal[["ID", "Razón social"]].drop_duplicates()
+    if claves["ID"].duplicated().any():
+        # No atribuir una empresa ante identificadores no únicos.
+        return ranking.copy()
+    return ranking.merge(claves, on="ID", how="left", validate="many_to_one")
+
+
 def grafico_ranking_inasistencias(ranking):
     if ranking.empty:
         return None
     df=ranking.sort_values("Días calendario").copy()
-    locales=sorted(df["Sucursal"].dropna().unique().tolist())
-    alternos=[AZUL,NARANJA,"#8FCBFF","#FFC080","#B49EFF"]
-    colores={l:COLORES_SUC.get(l,alternos[i%len(alternos)]) for i,l in enumerate(locales)}
-    fig=px.bar(df,x="Días calendario",y="Nombre",color="Sucursal",
+    con_empresa = ("Razón social" in df.columns and
+                   df["Razón social"].notna().any() and
+                   df["Razón social"].astype(str).str.strip().ne("").any())
+    if con_empresa:
+        df["Empresa (archivo)"] = df["Razón social"].map(ETIQUETAS_EMPRESA).fillna(
+            df["Razón social"].astype(str))
+        colores = COLORES_EMPRESA
+        color_columna = "Empresa (archivo)"
+        custom = ["Sucursal", "Razón social", "Horas de ausencia estimadas"]
+        hover = ("<b>%{y}</b><br>%{x} días hipotéticos"
+                 "<br>Razón social: %{customdata[1]}"
+                 "<br>Sucursal: %{customdata[0]}"
+                 "<br>Horas estimadas: %{customdata[2]:.1f}<extra></extra>")
+    else:
+        locales=sorted(df["Sucursal"].dropna().unique().tolist())
+        alternos=[AZUL,NARANJA,"#8FCBFF","#FFC080","#B49EFF"]
+        colores={l:COLORES_SUC.get(l,alternos[i%len(alternos)]) for i,l in enumerate(locales)}
+        color_columna = "Sucursal"
+        custom = ["Sucursal", "Horas de ausencia estimadas"]
+        hover = ("<b>%{y}</b><br>%{x} días"
+                 "<br>Sucursal: %{customdata[0]}"
+                 "<br>Horas estimadas: %{customdata[1]:.1f}<extra></extra>")
+    fig=px.bar(df,x="Días calendario",y="Nombre",color=color_columna,
                orientation="h",text="Días calendario",color_discrete_map=colores,
-               custom_data=["Sucursal","Horas de ausencia estimadas"])
+               custom_data=custom)
     fig.update_traces(marker_line_width=0,cliponaxis=False,textposition="outside",
                       textfont=dict(color=TEXTO,size=12),
-                      hovertemplate="<b>%{y}</b><br>%{x} días<br>Sucursal: %{customdata[0]}"
-                                    "<br>Horas estimadas: %{customdata[1]:.1f}<extra></extra>")
+                      hovertemplate=hover)
     _estilo(fig,alto=max(370,len(df)*30+130),izquierda=155,abajo=108)
     fig.update_xaxes(title_text="Días registrados",dtick=1,
                      range=[0,max(2,float(df["Días calendario"].max())*1.22)])
