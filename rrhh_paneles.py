@@ -16,6 +16,7 @@ from rrhh_operaciones import TIPOS_AUSENCIA, totales_ausencias, resumen_horas_ex
 from rrhh_metricas import (resumen_ausentismo_cuantitativo, ranking_inasistencias,
                                    evaluar_vencimientos_libreta)
 from rrhh_datos_demo import construir_demostracion_rrhh, serie_mensual_rrhh
+from rrhh_graficos import vincular_empresa_ranking, grafico_ranking_inasistencias
 
 AZUL = "#2F6BFF"
 NARANJA = "#FF7A1A"
@@ -207,6 +208,18 @@ def mostrar_ausentismo(personal, fuentes, fecha_hoy=None, registrar_evento=None,
             st.warning("⚠️ DATOS HIPOTÉTICOS: los nombres pueden proceder de los listados Excel originales, pero las faltas, enfermedades y horas se generan solo para la demostración. No son registros reales.")
         else:
             personal_analisis, incidencias_analisis = personal, st.session_state.rrhh_ausencias
+        if simular and "Razón social" in personal_analisis.columns:
+            empresa_ranking = st.selectbox(
+                "Razón social de los Excel de origen",
+                ["Ambas empresas", "Misión", "Il Comendatori"],
+                key="ran_empresa_v4")
+            if empresa_ranking != "Ambas empresas":
+                personal_analisis = personal_analisis.loc[
+                    personal_analisis["Razón social"] == empresa_ranking].copy()
+                ids_filtrados = set(personal_analisis["ID"].astype(str))
+                incidencias_analisis = [
+                    evento for evento in incidencias_analisis
+                    if str(evento.get("ID")) in ids_filtrados]
         c1, c2 = st.columns(2)
         sucursal_ranking = c1.selectbox("Sucursal para el análisis", ["Todas"] + sorted(personal_analisis["Local"].unique().tolist()), key="ran_local")
         horas_semana = c2.number_input("Horas semanales de referencia para equivalencias (no legal)", min_value=1.0, max_value=80.0, value=48.0, step=1.0, key="ran_horas_sem")
@@ -228,12 +241,16 @@ def mostrar_ausentismo(personal, fuentes, fecha_hoy=None, registrar_evento=None,
             resumen_tipo = tabla.groupby("Tipo", as_index=False)[["Días calendario", "Horas de ausencia estimadas", "Días sin horario verificable"]].sum()
             st.dataframe(resumen_tipo, hide_index=True, width="stretch")
             st.markdown("##### Top 10 · Inasistencias hipotéticas (NO reales)" if simular else "##### Top 10 por días de inasistencia registrada")
-            top = ranking_inasistencias(tabla, 10)
+            top = vincular_empresa_ranking(ranking_inasistencias(tabla, 10), personal_analisis)
             if top.empty:
                 st.info("No hay inasistencias registradas con fechas para elaborar el ranking.")
             else:
-                st.bar_chart(top.set_index("Nombre")["Días calendario"], color="#2F6BFF")
+                st.plotly_chart(grafico_ranking_inasistencias(top),
+                                width="stretch", config={"displayModeBar": False})
                 st.dataframe(top, hide_index=True, width="stretch")
+                if simular:
+                    st.caption("Los colores identifican la razón social del archivo de origen: "
+                               "MISIÓN (azul) e IL COMENDATORI (naranja). Las faltas son hipotéticas.")
             st.caption("No confundir inasistencias con licencias justificadas. Las cifras son de la demo, pueden estar incompletas y no sustentan medidas laborales por sí mismas.")
 
 
