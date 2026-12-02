@@ -57,7 +57,7 @@ def grafico_ranking_inasistencias(ranking):
         colores = COLORES_EMPRESA
         color_columna = "Empresa (archivo)"
         custom = ["Sucursal", "Razón social", "Horas de ausencia estimadas"]
-        hover = ("<b>%{y}</b><br>%{x} días hipotéticos"
+        hover = ("<b>%{y}</b><br>%{x} días"
                  "<br>Razón social: %{customdata[1]}"
                  "<br>Sucursal: %{customdata[0]}"
                  "<br>Horas estimadas: %{customdata[2]:.1f}<extra></extra>")
