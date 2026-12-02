@@ -69,11 +69,20 @@ def test_escenarios_son_anonimos_y_excluyen_bajas():
     roster = plantilla_simulacion_v4(nuevo, _operativo(), date(2026, 12, 2))
     assert len(roster) == 1
     assert "CUIL" not in " ".join(roster.columns)
-    assert "Nombre" not in " ".join(roster.columns)
+    assert roster.iloc[0]["Nombre trabajador (local)"] == "NOMBRE NUEVO PRUEBA"
+    # Por defecto se usan alias ficticios: no publicar nombres sin activar la opción.
     p, incidencias, documentos, vacaciones, extras = generar_demo_v4(
         roster, 2026, date(2026, 12, 2))
     assert len(p) == 1
     assert p.iloc[0]["Nombre"].startswith("Empleado ficticio")
     assert p.iloc[0]["Razón social"] == "Misión"
     assert all(r["Origen"].startswith("SIMULACIÓN") for r in incidencias)
-    assert all(not str(r).find("33344455") >= 0 for r in [p.to_string(), incidencias])
+    assert "33344455" not in str((p.to_dict(), incidencias))
+    # En un entorno autorizado pueden usarse nombres de los Excel, pero las
+    # incidencias CONTINÚAN siendo hipotéticas y no acreditan faltas reales.
+    p_con_nombres, incidencias_privadas, _, _, _ = generar_demo_v4(
+        roster, 2026, date(2026, 12, 2), mostrar_nombres_reales=True)
+    assert p_con_nombres.iloc[0]["Nombre"] == "NOMBRE NUEVO PRUEBA"
+    assert p_con_nombres.iloc[0]["Datos de identidad"] == "Nombre de listado V4"
+    assert all(ev["Origen"] == "SIMULACIÓN (no ocurrido)" for ev in incidencias_privadas)
+    assert all(ev["Nombre"] == "NOMBRE NUEVO PRUEBA" for ev in incidencias_privadas)
