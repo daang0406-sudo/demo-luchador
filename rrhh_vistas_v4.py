@@ -92,14 +92,14 @@ def mostrar_listados_v4(listados: pd.DataFrame, conciliacion: pd.DataFrame, adve
         if plantilla_demo.empty:
             st.warning("No hay registros sin baja informada que permitan construir escenarios.")
             return
-        st.warning("🧪 ESCENARIOS HIPOTÉTICOS: se usa la distribución real de puestos y razones sociales "
-                   "y, si se autoriza, nombres de los Excel locales. Todas las faltas, turnos, vacaciones, horas extras y libretas "
-                   "de esta pestaña son simulaciones, no sucesos laborales reales.")
-        if st.session_state.get("rrhh_demo_nombres_reales", False):
+        st.warning("🧪 ESCENARIOS HIPOTÉTICOS: se utilizan los nombres, puestos y razones sociales de los Excel locales. "
+                   "TODAS las faltas, enfermedades, turnos, vacaciones, horas extras y fechas de vencimiento de esta pestaña "
+                   "son inventadas para la demo, no sucesos laborales reales.")
+        if st.session_state.get("rrhh_demo_identidades_v4", True):
             st.error("NOMBRES REALES + VALORES HIPOTÉTICOS: no atribuir las faltas simuladas a trabajadores.")
         p, incidencias, documentos, vacaciones, extras = generar_demo_v4(
             plantilla_demo, anio, hoy,
-            mostrar_nombres_reales=st.session_state.get("rrhh_demo_nombres_reales", False))
+            mostrar_nombres_reales=st.session_state.get("rrhh_demo_identidades_v4", True))
         tab_aus, tab_turnos, tab_vac, tab_doc = st.tabs([
             "Ausentismo", "Dotación y turnos", "Vacaciones y horas extras", "Vencimientos",
         ])
@@ -129,7 +129,7 @@ def mostrar_listados_v4(listados: pd.DataFrame, conciliacion: pd.DataFrame, adve
             dias_semana = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
             filas = []
             for _, r in p.iterrows():
-                fila = {"Empleado ficticio": r["Nombre"], "Empresa": r["Razón social"],
+                fila = {"Trabajador (escenario hipotético)": r["Nombre"], "Empresa": r["Razón social"],
                         "Área": r["Unidad de Negocio"]}
                 fila.update({d: "8 h (sim.)" if i < 5 else "Descanso (sim.)"
                              for i, d in enumerate(dias_semana)})
