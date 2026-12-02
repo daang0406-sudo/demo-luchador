@@ -2,7 +2,8 @@
 """Panel gerencial de ausentismo y libretas con simulación aislada."""
 from datetime import date
 import streamlit as st
-from rrhh_graficos import (grafico_ranking_inasistencias, grafico_tendencia_ausentismo, grafico_vencimientos)
+from rrhh_graficos import (grafico_ranking_inasistencias, grafico_tendencia_ausentismo,
+                         grafico_vencimientos, vincular_empresa_ranking)
 from rrhh_metricas import (
     resumen_ausentismo_cuantitativo, ranking_inasistencias, evaluar_vencimientos_libreta
 )
@@ -46,10 +47,36 @@ def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
         st.caption("Fuente: registros manuales del período y documentos cargados durante la sesión. "
                    "Las NOVEDADES del contador no tienen fechas exactas y no se suman a estos gráficos.")
 
+    if modo and not p_analisis.empty and "Razón social" in p_analisis.columns:
+        st.markdown("#### Razón social de origen de los trabajadores")
+        st.caption("MISION Listado de empleados.xlsx → MISIÓN | "
+                   "IL COMENDATORI Listado de empleados.xlsx → IL COMENDATORI. "
+                   "La empresa NO es la sucursal.")
+        c_mision, c_il, c_sel = st.columns([1, 1, 1.8])
+        c_mision.metric("MISIÓN · sin baja informada",
+                        int((p_analisis["Razón social"] == "Misión").sum()))
+        c_il.metric("IL COMENDATORI · sin baja informada",
+                    int((p_analisis["Razón social"] == "Il Comendatori").sum()))
+        empresa_seleccionada = c_sel.selectbox(
+            "Empresa del archivo de origen",
+            ["Ambas empresas", "Misión", "Il Comendatori"],
+            key="empresa_demo_resumen_v4",
+        )
+        if empresa_seleccionada != "Ambas empresas":
+            p_analisis = p_analisis.loc[p_analisis["Razón social"] == empresa_seleccionada].copy()
+            ids_empresa = set(p_analisis["ID"].astype(str))
+            incidencias = [evento for evento in incidencias
+                           if str(evento.get("ID")) in ids_empresa]
+            libretas = [doc for doc in libretas
+                        if str(doc.get("ID")) in ids_empresa]
+
     tabla, resumen = resumen_ausentismo_cuantitativo(
         incidencias, p_analisis, anio, set(p_analisis["Local"].unique()))
-    ranking = ranking_inasistencias(tabla, 10)
-    documentos = evaluar_vencimientos_libreta(libretas, fecha_hoy, anticipacion=30)
+    ranking = vincular_empresa_ranking(ranking_inasistencias(tabla, 10), p_analisis)
+    documentos = vincular_empresa_ranking(
+        evaluar_vencimientos_libreta(libretas, fecha_hoy, anticipacion=30),
+        p_analisis,
+    )
     vencidas = int((documentos["Estado"] == "Vencida").sum()) if not documentos.empty else 0
     proximas = int((documentos["Estado"] == "Vence en 30 días").sum()) if not documentos.empty else 0
     k1, k2, k3, k4, k5 = st.columns(5)
@@ -70,7 +97,9 @@ def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
             st.info("Sin inasistencias con fechas en la sesión. Carga una incidencia o activa la demostración.")
         else:
             st.plotly_chart(grafico_ranking_inasistencias(ranking), width="stretch", config={"displayModeBar": False})
-            st.dataframe(ranking[["Nombre", "Sucursal", "Días calendario", "Horas de ausencia estimadas"]],
+            columnas_ranking = ["Nombre", "Razón social", "Sucursal",
+                               "Días calendario", "Horas de ausencia estimadas"]
+            st.dataframe(ranking[[c for c in columnas_ranking if c in ranking.columns]],
                          hide_index=True, width="stretch")
         st.caption("No incluye licencias médicas, ART ni otras licencias. Es descriptivo, no una calificación laboral.")
 
@@ -98,8 +127,10 @@ def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
             if pendientes.empty:
                 st.success("No hay vencimientos dentro de 30 días entre los documentos registrados.")
             else:
-                st.dataframe(pendientes.sort_values("Días restantes")[[
-                    "Nombre", "Sucursal", "Código", "Vencimiento", "Días restantes", "Estado"]],
+                cols_documentos = ["Nombre", "Razón social", "Sucursal", "Código",
+                                   "Vencimiento", "Días restantes", "Estado"]
+                st.dataframe(pendientes.sort_values("Días restantes")[
+                    [c for c in cols_documentos if c in pendientes.columns]],
                     width="stretch", hide_index=True)
         else:
             st.caption("Carga la vigencia desde Vencimientos Sanitarios para comenzar a monitorear.")
