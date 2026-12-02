@@ -9,7 +9,8 @@ import streamlit as st
 import plotly.express as px
 
 from rrhh_metricas import resumen_ausentismo_cuantitativo, ranking_inasistencias, evaluar_vencimientos_libreta
-from rrhh_graficos import grafico_ranking_inasistencias, grafico_tendencia_ausentismo, grafico_vencimientos
+from rrhh_graficos import (grafico_ranking_inasistencias, grafico_tendencia_ausentismo,
+                          grafico_vencimientos, vincular_empresa_ranking)
 from rrhh_datos_demo import serie_mensual_rrhh
 from rrhh_simulacion_v4 import generar_demo_v4
 
@@ -40,6 +41,15 @@ def mostrar_listados_v4(listados: pd.DataFrame, conciliacion: pd.DataFrame, adve
     c4.metric("Coincidencias exactas", exactas)
     st.info(f"{sin_match} registros aparecen solo en los listados nuevos y requieren revisión antes de integrarlos "
             "a la plantilla operativa. La sucursal no está informada de forma confiable en estos Excel.")
+    st.markdown("#### Razones sociales identificadas por archivo")
+    st.caption("Cada trabajador de `MISION Listado de empleados.xlsx` pertenece a **MISIÓN** "
+               "y cada trabajador de `IL COMENDATORI Listado de empleados.xlsx` pertenece a "
+               "**IL COMENDATORI**. La sucursal es un campo distinto y puede estar pendiente de verificar.")
+    asignacion = (listados.groupby(["Origen V4", "Razón social V4"], as_index=False)
+                  .size().rename(columns={"size": "Legajos recibidos",
+                                          "Origen V4": "Archivo de origen",
+                                          "Razón social V4": "Empresa"}))
+    st.dataframe(asignacion, hide_index=True, width="stretch")
 
     tb_lista, tb_cruce, tb_demo = st.tabs([
         "Revisión de los listados", "Conciliación operativa", "Simulaciones basadas en V4",
@@ -105,7 +115,7 @@ def mostrar_listados_v4(listados: pd.DataFrame, conciliacion: pd.DataFrame, adve
         ])
         with tab_aus:
             tabla, resumen = resumen_ausentismo_cuantitativo(incidencias, p, anio)
-            ranking = ranking_inasistencias(tabla, 10)
+            ranking = vincular_empresa_ranking(ranking_inasistencias(tabla, 10), p)
             x1, x2, x3 = st.columns(3)
             x1.metric("Inasistencias ficticias (días)", resumen["dias_inasistencia"])
             x2.metric("Horas estimadas simuladas", f'{resumen["horas_conocidas"]:.0f} h')
@@ -114,6 +124,8 @@ def mostrar_listados_v4(listados: pd.DataFrame, conciliacion: pd.DataFrame, adve
             with col1:
                 if not ranking.empty:
                     st.plotly_chart(grafico_ranking_inasistencias(ranking), width="stretch", config={"displayModeBar": False})
+                    st.dataframe(ranking[["Nombre", "Razón social", "Sucursal", "Días calendario"]],
+                                 hide_index=True, width="stretch")
             with col2:
                 serie = serie_mensual_rrhh(incidencias, anio)
                 if not serie.empty:
