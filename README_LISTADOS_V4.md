@@ -17,8 +17,8 @@ data/
 
 Con los dos listados recibidos el 02/12/2026 se verificaron **24 legajos**:
 12 de Misión, 12 de Il Comendatori. Hay **4 fechas de baja** informadas,
-**20 sin fecha de baja** y 13 coincidencias exactas por DNI + sociedad con la
-planilla operativa aportada. Estos conteos pueden variar si sustituyes archivos.
+**20 sin fecha de baja** y coincidencias exactas por DNI + sociedad que la aplicación calcula
+según los registros operativos cargados. Estos conteos pueden variar si sustituyes archivos.
 
 ## Qué se actualiza de forma segura
 
