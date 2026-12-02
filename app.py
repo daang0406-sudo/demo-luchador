@@ -23,6 +23,8 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from rrhh_integracion import leer_fuentes_contador, conciliar_personal
+from rrhh_listados_v4 import leer_listados_v4, conciliar_listados_v4, plantilla_simulacion_v4
+from rrhh_vistas_v4 import mostrar_listados_v4
 from rrhh_paneles import (
     mostrar_conciliacion,
     mostrar_ausentismo,
@@ -1387,6 +1389,11 @@ def cargar_contador_cache(carpeta, sellos):
     # sellos sirve como clave de invalidación al sustituir un Excel.
     return leer_fuentes_contador(Path(carpeta))
 
+@st.cache_data(show_spinner="Leyendo listados laborales V4...")
+def cargar_listados_v4_cache(carpeta, sellos):
+    # Fuente adicional, no se publica en GitHub.
+    return leer_listados_v4(Path(carpeta))
+
 with st.sidebar:
     st.markdown(
         """
@@ -1424,8 +1431,23 @@ rutas_contador = sorted((BASE / "data").glob("*.xlsx"))
 sellos_contador = tuple((p.name, p.stat().st_size, p.stat().st_mtime_ns) for p in rutas_contador)
 fuentes_contador = cargar_contador_cache(str(BASE / "data"), sellos_contador)
 personal, conciliacion_contador = conciliar_personal(personal, fuentes_contador)
+
+# V4: nuevas fuentes locales. Solo se actualizan legajos con coincidencia
+# inequívoca por DNI derivado de CUIL + razón social; nunca por nombre.
+archivos_v4 = [BASE / "data" / n for n in (
+    "MISION Listado de empleados.xlsx",
+    "IL COMENDATORI Listado de empleados.xlsx",
+)]
+sellos_v4 = tuple((p.name, p.stat().st_size, p.stat().st_mtime_ns)
+                 for p in archivos_v4 if p.exists())
+listados_v4, avisos_listados_v4 = cargar_listados_v4_cache(str(BASE / "data"), sellos_v4)
+personal, conciliacion_v4 = conciliar_listados_v4(personal, listados_v4)
+plantilla_demo_v4 = plantilla_simulacion_v4(listados_v4, personal, HOY_AR)
+
 version_datos = hashlib.sha256((hashlib.sha256(contenido).hexdigest() + repr(sellos_contador)).encode()).hexdigest()
 inicializar_session_state(personal, version_datos)
+# Esta plantilla contiene SOLO atributos laborales agrupables: ni nombre ni CUIL.
+st.session_state["rrhh_plantilla_demo_v4"] = plantilla_demo_v4
 
 # ============================================================
 # 9. BARRA LATERAL, PERFIL RBAC Y FILTROS GLOBALES
@@ -1453,6 +1475,7 @@ with st.sidebar:
             "📊 Resumen Ejecutivo (KPIs)",
             "🗂️ Legajos Digitales",
             "🔗 Conciliación con Contador",
+            "🗃️ Actualización V4 (Listados)",
             "🩺 Ausentismo y Novedades",
             "🪪 Vencimientos Sanitarios",
             "⏱️ Horas Extras",
@@ -1567,6 +1590,18 @@ if pagina == "📊 Resumen Ejecutivo (KPIs)":
     st.dataframe(calidad, hide_index=True, width="stretch")
     st.caption("La ART y el cumplimiento documental siguen pendientes de verificación. Algunos ingresos están conciliados con el contador; los costos patronales son estimaciones de la demo.")
 
+    if not listados_v4.empty:
+        st.markdown("### Actualización laboral · Listados V4")
+        va, vb, vc, vd = st.columns(4)
+        va.metric("Legajos recibidos V4", len(listados_v4))
+        vb.metric("Sin baja informada", int(listados_v4["Fecha baja V4"].isna().sum()))
+        vc.metric("Bajas informadas V4", int(listados_v4["Fecha baja V4"].notna().sum()))
+        vd.metric("Coincidencias exactas V4", int((conciliacion_v4["Estado"] == "Coincidencia exacta").sum())
+                  if not conciliacion_v4.empty else 0)
+        st.caption("No se presume que todos los trabajadores sin baja informada estén activos. "
+                   "Los listados nuevos no acreditan sucursal, horarios ni remuneraciones.")
+        st.divider()
+
     st.markdown("### Integración con el contador")
     k1, k2, k3 = st.columns(3)
     k1.metric("Legajos de origen", len(fuentes_contador["legajos"]))
@@ -1612,6 +1647,13 @@ if pagina == "📊 Resumen Ejecutivo (KPIs)":
 elif pagina == "🔗 Conciliación con Contador":
     cabecera("Conciliación de Legajos", "Cruce por DNI y razón social, con trazabilidad por archivo y hoja.", "Fuentes del contador")
     mostrar_conciliacion(base, conciliacion_contador, fuentes_contador)
+
+elif pagina == "🗃️ Actualización V4 (Listados)":
+    cabecera("Actualización de Listados Laborales V4",
+             "Identidades verificadas, nuevos registros y simulaciones anónimas por puesto y empresa.",
+             "Gestión documental V4")
+    mostrar_listados_v4(listados_v4, conciliacion_v4, avisos_listados_v4,
+                        plantilla_demo_v4, anio_filtro, HOY_AR)
 
 elif pagina == "🩺 Ausentismo y Novedades":
     cabecera("Ausentismo, Licencias y Novedades", "Resumen mensual registrado por el contador; no se generan fechas ausentes.", "Gestión de Ausentismo")
