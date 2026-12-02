@@ -21,16 +21,21 @@ def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
         st.session_state.rrhh_demo_analitica = True
     if b2.button("↩️ Volver a datos reales", key="quitar_demo_analitica"):
         st.session_state.rrhh_demo_analitica = False
-    ayuda.caption("La simulación usa personas ficticias y no modifica ningún Excel, legajo ni solicitud.")
+    ayuda.caption("Opcional: muestra nombres de los Excel V4 desde la barra lateral. Las cifras de esta simulación NO son ausencias reales.")
 
     modo = st.session_state.rrhh_demo_analitica
     if modo:
         p_analisis, incidencias, libretas = construir_demostracion_rrhh(
             anio, fecha_hoy, personal["Local"].unique().tolist(),
-            plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"))
-        st.warning("🧪 MODO DEMOSTRACIÓN ACTIVADO — 100 % de los datos de esta sección son ficticios. "
-                   "También puedes verlos en Ausentismo → Ranking y horas equivalentes "
-                   "y Vencimientos Sanitarios → Vencimientos y alertas.")
+            plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"),
+            mostrar_nombres_reales=st.session_state.get("rrhh_demo_nombres_reales", False))
+        if st.session_state.get("rrhh_demo_nombres_reales", False):
+            st.error("⚠️ NOMBRES REALES + ESCENARIO HIPOTÉTICO: los Excel aportan los nombres y puestos, "
+                     "pero las inasistencias, enfermedades, horas y vencimientos NO son datos reales. "
+                     "No utilizar para evaluar personas.")
+        else:
+            st.warning("🧪 SIMULACIÓN: los nombres y eventos son ficticios; solo la distribución de puestos "
+                       "y empresas se basa en los archivos V4 locales.")
     else:
         p_analisis = personal
         ids = set(personal["ID"].astype(str))
@@ -48,7 +53,7 @@ def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
     vencidas = int((documentos["Estado"] == "Vencida").sum()) if not documentos.empty else 0
     proximas = int((documentos["Estado"] == "Vence en 30 días").sum()) if not documentos.empty else 0
     k1, k2, k3, k4, k5 = st.columns(5)
-    k1.metric("Días de inasistencia", resumen["dias_inasistencia"])
+    k1.metric("Días hipotéticos de inasistencia" if modo else "Días reales registrados", resumen["dias_inasistencia"])
     k2.metric("Horas de ausencia estimadas", f'{resumen["horas_conocidas"]:.0f} h')
     k3.metric("Equivalente anual (ETC)", f'{resumen["equivalentes_anuales"]:.2f}')
     k4.metric("Libretas vencidas", vencidas)
@@ -59,7 +64,8 @@ def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
 
     col_ranking, col_tendencia = st.columns(2)
     with col_ranking:
-        st.markdown("##### Top 10 · Días de inasistencia registrada")
+        st.markdown("##### Top 10 · Inasistencias HIPOTÉTICAS (NO reales)" if modo
+                    else "##### Top 10 · Días de inasistencia registrada")
         if ranking.empty:
             st.info("Sin inasistencias con fechas en la sesión. Carga una incidencia o activa la demostración.")
         else:
@@ -69,7 +75,8 @@ def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
         st.caption("No incluye licencias médicas, ART ni otras licencias. Es descriptivo, no una calificación laboral.")
 
     with col_tendencia:
-        st.markdown("##### Tendencia mensual · Días-persona por tipo")
+        st.markdown("##### Tendencia HIPOTÉTICA · Días-persona" if modo
+                    else "##### Tendencia mensual · Días-persona por tipo")
         serie = serie_mensual_rrhh(incidencias, anio, set(p_analisis["ID"].astype(str)))
         if serie.empty:
             st.info("Aún no hay incidencias diarias con las que calcular la tendencia.")
