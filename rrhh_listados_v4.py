@@ -214,9 +214,13 @@ def conciliar_listados_v4(operativo: pd.DataFrame, listados: pd.DataFrame):
 
 def plantilla_simulacion_v4(listados: pd.DataFrame, operativo: pd.DataFrame,
                            fecha_referencia: date | None = None) -> pd.DataFrame:
-    """Traslada SOLO la distribución laboral al simulador. No transmite identidades."""
+    """Construye la plantilla local de simulación: nombres opcionales bajo control privado.
+
+    Los nombres se leen solo desde Excel locales, no se incorporan al repositorio.
+    Los eventos de ausencia siguen siendo hipotéticos, nunca datos observados.
+    """
     fecha_referencia = fecha_referencia or date.today()
-    cols = ["Razón social", "Puesto", "Categoría", "Sucursal informada",
+    cols = ["Nombre trabajador (local)", "Razón social", "Puesto", "Categoría", "Sucursal informada",
             "Horas diarias de referencia", "Días laborables de referencia"]
     if listados.empty:
         return pd.DataFrame(columns=cols)
@@ -238,6 +242,9 @@ def plantilla_simulacion_v4(listados: pd.DataFrame, operativo: pd.DataFrame,
         horas = match.get("Horas diarias") if match is not None else None
         dias = _texto(match.get("Días laborables")) if match is not None else ""
         datos.append({
+            "Nombre trabajador (local)": " ".join(part for part in (
+                _texto(fila.get("Nombres V4")), _texto(fila.get("Apellido V4"))
+            ) if part),
             "Razón social": fila["Razón social V4"],
             "Puesto": fila["Puesto V4"],
             "Categoría": fila["Categoría V4"],
