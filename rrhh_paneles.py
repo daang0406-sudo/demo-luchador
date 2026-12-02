@@ -227,7 +227,7 @@ def mostrar_ausentismo(personal, fuentes, fecha_hoy=None, registrar_evento=None,
             st.markdown("##### Días y horas por tipo de incidencia")
             resumen_tipo = tabla.groupby("Tipo", as_index=False)[["Días calendario", "Horas de ausencia estimadas", "Días sin horario verificable"]].sum()
             st.dataframe(resumen_tipo, hide_index=True, width="stretch")
-            st.markdown("##### Top 10 por días de inasistencia registrada")
+            st.markdown("##### Top 10 · Inasistencias hipotéticas (NO reales)" if simular else "##### Top 10 por días de inasistencia registrada")
             top = ranking_inasistencias(tabla, 10)
             if top.empty:
                 st.info("No hay inasistencias registradas con fechas para elaborar el ranking.")
@@ -283,7 +283,8 @@ def mostrar_vencimientos_sanitarios(personal, fecha_hoy=None, registrar_evento=N
         if st.session_state.get("rrhh_demo_analitica", False):
             _, _, activos = construir_demostracion_rrhh(
                 fecha_hoy.year, fecha_hoy, personal["Local"].unique().tolist(),
-                plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"))
+                plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"),
+                mostrar_nombres_reales=st.session_state.get("rrhh_demo_nombres_reales", False))
             st.info("MODO DEMOSTRACIÓN: libretas y fechas ficticias. Los registros reales no se modifican.")
         else:
             activos = [r for r in st.session_state.rrhh_libretas if r.get("Registro activo", True)]
