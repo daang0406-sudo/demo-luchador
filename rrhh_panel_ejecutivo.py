@@ -21,21 +21,21 @@ def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
         st.session_state.rrhh_demo_analitica = True
     if b2.button("↩️ Volver a datos reales", key="quitar_demo_analitica"):
         st.session_state.rrhh_demo_analitica = False
-    ayuda.caption("Opcional: muestra nombres de los Excel V4 desde la barra lateral. Las cifras de esta simulación NO son ausencias reales.")
+    ayuda.caption("V4 muestra por defecto nombres de los Excel locales. Todo el Top 10 y los gráficos de ausentismo en modo demo son HIPOTÉTICOS.")
 
     modo = st.session_state.rrhh_demo_analitica
     if modo:
         p_analisis, incidencias, libretas = construir_demostracion_rrhh(
             anio, fecha_hoy, personal["Local"].unique().tolist(),
             plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"),
-            mostrar_nombres_reales=st.session_state.get("rrhh_demo_nombres_reales", False))
-        if st.session_state.get("rrhh_demo_nombres_reales", False):
+            mostrar_nombres_reales=st.session_state.get("rrhh_demo_identidades_v4", True))
+        if st.session_state.get("rrhh_demo_identidades_v4", True):
             st.error("⚠️ NOMBRES REALES + ESCENARIO HIPOTÉTICO: los Excel aportan los nombres y puestos, "
                      "pero las inasistencias, enfermedades, horas y vencimientos NO son datos reales. "
                      "No utilizar para evaluar personas.")
         else:
-            st.warning("🧪 SIMULACIÓN: los nombres y eventos son ficticios; solo la distribución de puestos "
-                       "y empresas se basa en los archivos V4 locales.")
+            st.warning("🧪 ESCENARIO HIPOTÉTICO: los nombres de esta vista se han ocultado. "
+                       "Los días de inasistencia y las enfermedades de prueba NO son sucesos reales.")
     else:
         p_analisis = personal
         ids = set(personal["ID"].astype(str))
