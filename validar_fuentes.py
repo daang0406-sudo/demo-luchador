@@ -44,10 +44,16 @@ def main():
     for warning in advertencias_v4:
         print("ADVERTENCIA V4:", warning)
     print("Los archivos V4 NO se suben al repositorio público.")
-    if len(info["archivos"]) < 5 or any(info[x].empty for x in ("legajos", "novedades", "liquidaciones", "escalas")):
-        print("REVISAR: Algunas fuentes no se cargaron o faltan archivos.")
+    historicos_completos = (len(info["archivos"]) >= 5 and
+                            all(not info[x].empty for x in ("legajos", "novedades", "liquidaciones", "escalas")))
+    if not historicos_completos:
+        print("ADVERTENCIA: no están todas las fuentes históricas del contador; "
+              "las vistas de esos archivos podrían estar incompletas.")
+    empresas_v4 = set(listados_v4["Razón social V4"]) if not listados_v4.empty else set()
+    if len(empresas_v4) < 2:
+        print("REVISAR: La versión V4 necesita ambos listados nuevos en data/.")
         return 1
-    print("VALIDACIÓN OK: lectura inicial de fuentes completada.")
+    print("VALIDACIÓN OK V4: ambos listados disponibles y leídos sin exponer datos personales.")
     return 0
 
 
