@@ -60,6 +60,8 @@ def _empresa(v) -> str:
 
 def preparar_listado_v4(tabla: pd.DataFrame, empresa: str, fuente: str = "") -> pd.DataFrame:
     """Normaliza un listado del contador. No usa columnas salariales con ceros."""
+    if fuente in LISTADOS and LISTADOS[fuente] != empresa:
+        raise ValueError("La razón social no coincide con el nombre del archivo de origen")
     faltan = CAMPOS_REQUERIDOS - set(tabla.columns)
     if faltan:
         raise ValueError("Faltan columnas necesarias: " + ", ".join(sorted(faltan)))
@@ -220,7 +222,7 @@ def plantilla_simulacion_v4(listados: pd.DataFrame, operativo: pd.DataFrame,
     Los eventos de ausencia siguen siendo hipotéticos, nunca datos observados.
     """
     fecha_referencia = fecha_referencia or date.today()
-    cols = ["Nombre trabajador (local)", "Razón social", "Puesto", "Categoría", "Sucursal informada",
+    cols = ["Nombre trabajador (local)", "Razón social", "Archivo de origen", "Puesto", "Categoría", "Sucursal informada",
             "Horas diarias de referencia", "Días laborables de referencia"]
     if listados.empty:
         return pd.DataFrame(columns=cols)
@@ -246,6 +248,7 @@ def plantilla_simulacion_v4(listados: pd.DataFrame, operativo: pd.DataFrame,
                 _texto(fila.get("Nombres V4")), _texto(fila.get("Apellido V4"))
             ) if part),
             "Razón social": fila["Razón social V4"],
+            "Archivo de origen": fila["Origen V4"],
             "Puesto": fila["Puesto V4"],
             "Categoría": fila["Categoría V4"],
             "Sucursal informada": local or "Sucursal sin verificar",
