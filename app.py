@@ -1460,13 +1460,13 @@ with st.sidebar:
     if not plantilla_demo_v4.empty:
         st.markdown("### Presentación V4")
         st.checkbox(
-            "Mostrar nombres de los listados Excel en simulaciones",
-            value=False,
-            key="rrhh_demo_nombres_reales",
-            help="Solo durante una presentación privada. Los nombres proceden de los Excel locales; las inasistencias, certificados y vencimientos siguen siendo FICTICIOS.",
+            "Usar nombres originales de los Excel en las simulaciones",
+            value=True,
+            key="rrhh_demo_identidades_v4",
+            help="Activado por defecto en V4. Los nombres proceden de Excel locales, pero los días de inasistencia, vacaciones, sanciones y vencimientos del escenario son hipotéticos. Desactívalo si vas a compartir una captura.",
         )
-        if st.session_state.get("rrhh_demo_nombres_reales", False):
-            st.warning("NOMBRES REALES + CIFRAS SIMULADAS. No interpretar como ausencias de trabajadores.")
+        if st.session_state.get("rrhh_demo_identidades_v4", True):
+            st.warning("⚠️ NOMBRES REALES · EVENTOS SIMULADOS. Los valores de faltas, enfermedades, vacaciones y vencimientos NO describen acontecimientos de estas personas.")
     st.markdown("### Perfil de Acceso (RBAC)")
     rol_activo = st.selectbox(
         "Rol Activo",
