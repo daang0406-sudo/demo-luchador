@@ -201,7 +201,8 @@ def mostrar_ausentismo(personal, fuentes, fecha_hoy=None, registrar_evento=None,
         simular = st.session_state.get("rrhh_demo_analitica", False)
         if simular:
             personal_analisis, incidencias_analisis, _ = construir_demostracion_rrhh(
-                anio, fecha_hoy, personal["Local"].unique().tolist())
+                anio, fecha_hoy, personal["Local"].unique().tolist(),
+                plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"))
             st.info("MODO DEMOSTRACIÓN: empleados y ausencias 100 % ficticios. Actívalo o desactívalo en Resumen Ejecutivo.")
         else:
             personal_analisis, incidencias_analisis = personal, st.session_state.rrhh_ausencias
@@ -280,7 +281,8 @@ def mostrar_vencimientos_sanitarios(personal, fecha_hoy=None, registrar_evento=N
     with tab_alert:
         if st.session_state.get("rrhh_demo_analitica", False):
             _, _, activos = construir_demostracion_rrhh(
-                fecha_hoy.year, fecha_hoy, personal["Local"].unique().tolist())
+                fecha_hoy.year, fecha_hoy, personal["Local"].unique().tolist(),
+                plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"))
             st.info("MODO DEMOSTRACIÓN: libretas y fechas ficticias. Los registros reales no se modifican.")
         else:
             activos = [r for r in st.session_state.rrhh_libretas if r.get("Registro activo", True)]
