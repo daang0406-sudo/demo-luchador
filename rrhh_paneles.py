@@ -202,8 +202,9 @@ def mostrar_ausentismo(personal, fuentes, fecha_hoy=None, registrar_evento=None,
         if simular:
             personal_analisis, incidencias_analisis, _ = construir_demostracion_rrhh(
                 anio, fecha_hoy, personal["Local"].unique().tolist(),
-                plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"))
-            st.info("MODO DEMOSTRACIÓN: empleados y ausencias 100 % ficticios. Actívalo o desactívalo en Resumen Ejecutivo.")
+                plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"),
+                mostrar_nombres_reales=st.session_state.get("rrhh_demo_nombres_reales", False))
+            st.info("MODO DEMOSTRACIÓN: todas las ausencias son hipotéticas. Si activaste nombres reales en la barra lateral, esos nombres vienen de los Excel, NO las faltas.")
         else:
             personal_analisis, incidencias_analisis = personal, st.session_state.rrhh_ausencias
         c1, c2 = st.columns(2)
