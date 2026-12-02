@@ -88,8 +88,31 @@ Evita mostrar datos identificables durante la grabación.
 
 1. Copia los dos listados originales a `data/`.
 2. En `Resumen Ejecutivo (KPIs)`, pulsa `Cargar datos de demostración`.
-3. En la barra lateral, sección `Presentación V4`, marca `Mostrar nombres de los listados Excel en simulaciones`.
+3. Los nombres de los listados se muestran **automáticamente** en los gráficos y escenarios V4. En la barra lateral, sección `Presentación V4`, puedes desactivar `Usar nombres originales de los Excel en las simulaciones` si necesitas ocultarlos.
 4. Las etiquetas del ranking muestran nombres y apellidos reales, obtenidos solo de los Excel locales. **Todas las inasistencias, enfermedades, horas y vencimientos que aparecen en ese modo son hipotéticos**, no hechos de los trabajadores.
 5. Desactiva la opción antes de compartir pantalla públicamente. El modo por defecto usa alias ficticios.
 
 No existen cifras de inasistencia real en estos dos listados de empleados. Las novedades mensuales del contador son fuentes separadas: no se convierten automáticamente en eventos diarios ni se atribuyen valores inventados a los legajos. El repositorio público **no contiene los Excel nuevos**.
+
+## Comportamiento actualizado del Resumen Ejecutivo
+
+Al pulsar **Cargar datos de demostración**, y si ambos archivos Excel V4 están
+disponibles en la carpeta local `data/`, el **Top 10 de ejemplo utiliza por defecto
+el nombre y apellido originales** de los trabajadores sin baja informada,
+en lugar de `Empleado ficticio V4-01`. La misma configuración rige las vistas
+de ranking, vencimientos y simulaciones de turnos, vacaciones y horas extra.
+
+**ADVERTENCIA OBLIGATORIA:** los nombres y la estructura de puestos proceden
+de los listados reales; la cantidad de inasistencias, enfermedades, horas,
+vacaciones y fechas de vencimiento de la simulación son **inventadas**.
+No deben utilizarse para evaluar o sancionar a un trabajador. Los avisos
+identifican claramente la naturaleza hipotética de esos gráficos.
+
+El selector `Usar nombres originales de los Excel en las simulaciones`
+aparece en el menú lateral dentro de `Presentación V4`, activado por
+defecto. Puede apagarse para volver a etiquetas ficticias. No requiere
+editar el programa ni hacer un segundo `git pull`.
+
+Los archivos con nombres y CUIL permanecen exclusivamente en la PC.
+No publiques grabaciones o enlaces públicos que relacionen trabajadores
+con inasistencias hipotéticas sin una explicación explícita y visible.
