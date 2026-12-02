@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
-"""Simulación anónima basada SOLO en la distribución laboral de los listados V4.
+"""Escenarios hipotéticos basados en puestos de los listados V4.
 
 La distribución de puestos/empresas proviene de fuentes locales. TODAS las
 ausencias, horas, licencias, turnos y vencimientos generados son FICTICIOS.
-No se asocian a personas reales ni se escriben en archivos de entrada.
+De forma opcional se muestran los NOMBRES REALES de los Excel locales,
+pero las faltas, licencias, horas y vencimientos NO son hechos reales.
+No se escriben archivos ni se publican los datos personales.
 """
 from __future__ import annotations
 
@@ -37,8 +39,13 @@ def _horas(v):
         return None
 
 
-def generar_demo_v4(plantilla: pd.DataFrame, anio: int, fecha_hoy: date):
-    """Retorna personas ficticias, incidencias, libretas, vacaciones y horas extra."""
+def generar_demo_v4(plantilla: pd.DataFrame, anio: int, fecha_hoy: date,
+                    mostrar_nombres_reales: bool = False):
+    """Retorna eventos ficticios con etiquetas de identidad opcionalmente reales.
+
+    Este modo debe mostrar un aviso explícito de que las cantidades son
+    completamente hipotéticas, aunque el nombre provenga de un listado real.
+    """
     if plantilla is None or plantilla.empty:
         return (pd.DataFrame(columns=["ID", "Nombre", "Local", "Razón social",
                                       "Unidad de Negocio", "Horas diarias", "Días laborables"]),
@@ -49,7 +56,9 @@ def generar_demo_v4(plantilla: pd.DataFrame, anio: int, fecha_hoy: date):
                                   kind="stable").reset_index(drop=True)
     for i, fila in orden.iterrows():
         numero = i + 1
-        uid, nombre = f"SIM-V4-{numero:03d}", f"Empleado ficticio V4-{numero:02d}"
+        uid = f"SIM-V4-{numero:03d}"
+        etiqueta = fila.get("Nombre trabajador (local)", "")
+        nombre = str(etiqueta).strip() if (mostrar_nombres_reales and pd.notna(etiqueta) and str(etiqueta).strip()) else f"Empleado ficticio V4-{numero:02d}"
         sociedad = str(fila["Razón social"])
         lugar = str(fila["Sucursal informada"]) or "Sucursal sin verificar"
         puesto = str(fila["Puesto"])
@@ -63,6 +72,7 @@ def generar_demo_v4(plantilla: pd.DataFrame, anio: int, fecha_hoy: date):
             dias_demo = "Lunes a viernes (simulado)"
         personas.append({
             "ID": uid, "Nombre": nombre, "Local": lugar,
+            "Datos de identidad": "Nombre de listado V4" if mostrar_nombres_reales else "Alias ficticio",
             "Razón social": sociedad, "Unidad de Negocio": _area(puesto),
             "Puesto simulado desde lista": puesto,
             "Categoría de referencia": str(fila["Categoría"]),
