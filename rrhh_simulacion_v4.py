@@ -60,6 +60,7 @@ def generar_demo_v4(plantilla: pd.DataFrame, anio: int, fecha_hoy: date,
         etiqueta = fila.get("Nombre trabajador (local)", "")
         nombre = str(etiqueta).strip() if (mostrar_nombres_reales and pd.notna(etiqueta) and str(etiqueta).strip()) else f"Empleado ficticio V4-{numero:02d}"
         sociedad = str(fila["Razón social"])
+        origen_empresa = str(fila.get("Archivo de origen", "") or "")
         lugar = str(fila["Sucursal informada"]) or "Sucursal sin verificar"
         puesto = str(fila["Puesto"])
         horas_declaradas = _horas(fila.get("Horas diarias de referencia"))
@@ -73,7 +74,8 @@ def generar_demo_v4(plantilla: pd.DataFrame, anio: int, fecha_hoy: date,
         personas.append({
             "ID": uid, "Nombre": nombre, "Local": lugar,
             "Datos de identidad": "Nombre de listado V4" if mostrar_nombres_reales else "Alias ficticio",
-            "Razón social": sociedad, "Unidad de Negocio": _area(puesto),
+            "Razón social": sociedad, "Archivo origen empresa": origen_empresa,
+            "Unidad de Negocio": _area(puesto),
             "Puesto simulado desde lista": puesto,
             "Categoría de referencia": str(fila["Categoría"]),
             "Horas diarias": horas_demo, "Días laborables": dias_demo,
@@ -86,14 +88,14 @@ def generar_demo_v4(plantilla: pd.DataFrame, anio: int, fecha_hoy: date,
             inicio = date(anio, mes, 4 + (i % 15))
             incidencias.append({
                 "ID": uid, "Nombre": nombre, "Sucursal": lugar,
-                "Tipo": "Inasistencia", "Inicio": inicio, "Fin": inicio,
+                "Razón social": sociedad, "Tipo": "Inasistencia", "Inicio": inicio, "Fin": inicio,
                 "Estado": "Registrada", "Origen": "SIMULACIÓN (no ocurrido)",
             })
         if i % 5 == 0:
             desde = date(anio, 3 + (i % 7), 21)
             incidencias.append({
                 "ID": uid, "Nombre": nombre, "Sucursal": lugar,
-                "Tipo": "Enfermedad / Certificado", "Inicio": desde,
+                "Razón social": sociedad, "Tipo": "Enfermedad / Certificado", "Inicio": desde,
                 "Fin": desde + timedelta(days=2), "Estado": "Registrada",
                 "Origen": "SIMULACIÓN (no ocurrido)",
             })
@@ -101,7 +103,7 @@ def generar_demo_v4(plantilla: pd.DataFrame, anio: int, fecha_hoy: date,
             desde = date(anio, 8, 16)
             incidencias.append({
                 "ID": uid, "Nombre": nombre, "Sucursal": lugar,
-                "Tipo": "ART / Accidente laboral", "Inicio": desde,
+                "Razón social": sociedad, "Tipo": "ART / Accidente laboral", "Inicio": desde,
                 "Fin": desde + timedelta(days=3), "Estado": "Registrada",
                 "Origen": "SIMULACIÓN (no ocurrido)",
             })
