@@ -1446,7 +1446,9 @@ plantilla_demo_v4 = plantilla_simulacion_v4(listados_v4, personal, HOY_AR)
 
 version_datos = hashlib.sha256((hashlib.sha256(contenido).hexdigest() + repr(sellos_contador)).encode()).hexdigest()
 inicializar_session_state(personal, version_datos)
-# Esta plantilla contiene SOLO atributos laborales agrupables: ni nombre ni CUIL.
+# La plantilla V4 puede contener NOMBRES reales en memoria local para una
+# presentación autorizada. Nunca se publica ni exporta desde esta función.
+# Los eventos simulados no representan sucesos reales de estas personas.
 st.session_state["rrhh_plantilla_demo_v4"] = plantilla_demo_v4
 
 # ============================================================
@@ -1455,6 +1457,16 @@ st.session_state["rrhh_plantilla_demo_v4"] = plantilla_demo_v4
 
 with st.sidebar:
     st.caption("Datos operativos: sueldos.xlsx. Legajos, novedades y liquidaciones del contador son fuentes separadas. Operaciones guardadas solo durante la sesión. El perfil no autentica usuarios.")
+    if not plantilla_demo_v4.empty:
+        st.markdown("### Presentación V4")
+        st.checkbox(
+            "Mostrar nombres de los listados Excel en simulaciones",
+            value=False,
+            key="rrhh_demo_nombres_reales",
+            help="Solo durante una presentación privada. Los nombres proceden de los Excel locales; las inasistencias, certificados y vencimientos siguen siendo FICTICIOS.",
+        )
+        if st.session_state.get("rrhh_demo_nombres_reales", False):
+            st.warning("NOMBRES REALES + CIFRAS SIMULADAS. No interpretar como ausencias de trabajadores.")
     st.markdown("### Perfil de Acceso (RBAC)")
     rol_activo = st.selectbox(
         "Rol Activo",
