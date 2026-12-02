@@ -13,12 +13,13 @@ import pandas as pd
 
 
 def construir_demostracion_rrhh(anio: int, hoy: date, sucursales: list[str] | None = None,
-                                plantilla_v4: pd.DataFrame | None = None):
-    """Devuelve simulaciones 100% ficticias; usa la estructura de puestos V4 si existe."""
+                                plantilla_v4: pd.DataFrame | None = None,
+                                mostrar_nombres_reales: bool = False):
+    """Los eventos son siempre ficticios; las etiquetas pueden ser locales/reales."""
     if plantilla_v4 is not None and not plantilla_v4.empty:
         from rrhh_simulacion_v4 import generar_demo_v4
         personas, incidencias_v4, documentos_v4, _, _ = generar_demo_v4(
-            plantilla_v4, anio, hoy)
+            plantilla_v4, anio, hoy, mostrar_nombres_reales=mostrar_nombres_reales)
         return personas, incidencias_v4, documentos_v4
     locales = sorted(set(sucursales or [])) or ["Sucursal de ejemplo"]
     recuentos = [12, 10, 9, 7, 6, 5, 4, 3, 2, 1, 0, 0]
