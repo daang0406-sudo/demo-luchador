@@ -73,7 +73,7 @@ locales, haz un respaldo antes de cambiar de rama.
 ## Consideraciones importantes
 
 La nómina operativa anterior todavía procede de `sueldos.xlsx`.
-Los nuevos listados aportan datos para los matches y la simulación, pero no
+Los nuevos listados aportan nombres y puestos para los cruces y un uso privado opcional, pero no
 establecen sucursales ni jornadas de manera suficiente. El número de registros
 en el Resumen Ejecutivo no debe interpretarse como los 20 sin baja informada
 del nuevo listado; son **universos distintos**.
@@ -82,3 +82,14 @@ Los permisos RBAC siguen simulados y las incidencias nuevas se guardan en
 `st.session_state` durante la sesión. No existe integración real para enviar
 WhatsApp, verificar asistencia, aprobar licencias o realizar liquidaciones.
 Evita mostrar datos identificables durante la grabación.
+
+
+## Nombres reales en la simulación (uso privado)
+
+1. Copia los dos listados originales a `data/`.
+2. En `Resumen Ejecutivo (KPIs)`, pulsa `Cargar datos de demostración`.
+3. En la barra lateral, sección `Presentación V4`, marca `Mostrar nombres de los listados Excel en simulaciones`.
+4. Las etiquetas del ranking muestran nombres y apellidos reales, obtenidos solo de los Excel locales. **Todas las inasistencias, enfermedades, horas y vencimientos que aparecen en ese modo son hipotéticos**, no hechos de los trabajadores.
+5. Desactiva la opción antes de compartir pantalla públicamente. El modo por defecto usa alias ficticios.
+
+No existen cifras de inasistencia real en estos dos listados de empleados. Las novedades mensuales del contador son fuentes separadas: no se convierten automáticamente en eventos diarios ni se atribuyen valores inventados a los legajos. El repositorio público **no contiene los Excel nuevos**.
