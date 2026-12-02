@@ -26,7 +26,8 @@ def mostrar_monitor_gerencial(personal, anio=2026, fecha_hoy=None):
     modo = st.session_state.rrhh_demo_analitica
     if modo:
         p_analisis, incidencias, libretas = construir_demostracion_rrhh(
-            anio, fecha_hoy, personal["Local"].unique().tolist())
+            anio, fecha_hoy, personal["Local"].unique().tolist(),
+            plantilla_v4=st.session_state.get("rrhh_plantilla_demo_v4"))
         st.warning("🧪 MODO DEMOSTRACIÓN ACTIVADO — 100 % de los datos de esta sección son ficticios. "
                    "También puedes verlos en Ausentismo → Ranking y horas equivalentes "
                    "y Vencimientos Sanitarios → Vencimientos y alertas.")
